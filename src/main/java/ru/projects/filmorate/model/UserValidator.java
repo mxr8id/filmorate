@@ -19,27 +19,27 @@ public class UserValidator {
 
     private void validateName(String name) {
         if (name.length() > MAX_NAME_LENGTH) {
-            throw new ValidationException("Имя не может быть больше "
+            throw new ValidationException("The name can't be more than "
                     + MAX_NAME_LENGTH, "name");
         }
     }
 
     private void validateEmail(String email) {
         if (email == null || !(email.contains("@"))) {
-            throw new ValidationException("email не может быть пустым и " +
-                    "не содержать символа @", "email");
+            throw new ValidationException("the email cannot be empty and " +
+                    "does not contain a character @", "email");
         }
     }
 
     private void validateBirthday(LocalDate birthday) {
         if (birthday.isBefore(MIN_BIRTHDAY) || birthday.isAfter(LocalDate.now())) {
-            throw new ValidationException("ДР не может быть в будущем", birthday.format(DateTimeFormatter.BASIC_ISO_DATE));
+            throw new ValidationException("There can be no DR in the future", birthday.format(DateTimeFormatter.BASIC_ISO_DATE));
         }
     }
 
     private void validateLogin(String login) {
         if (login == null || login.contains(" ")) {
-            throw new ValidationException("логин не может быть пустым и содержать пробелы", "login");
+            throw new ValidationException("The username cannot be empty or contain spaces.", "login");
         }
     }
 }

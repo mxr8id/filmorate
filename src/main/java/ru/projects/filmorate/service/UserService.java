@@ -2,40 +2,52 @@ package ru.projects.filmorate.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import ru.projects.filmorate.model.User;
-import ru.projects.filmorate.model.UserValidator;
+import ru.projects.filmorate.exceptions.ValidationException;
+import ru.projects.filmorate.storage.InMemoryUserStorage;
 
-import java.util.HashSet;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
-    private HashSet<User> users = new HashSet<>();
-    private final UserValidator userValidator;
+    private final Map<Long, Set<Long>> friends = new HashMap<>();
+    private final InMemoryUserStorage InMemoryUser;
 
-    public User createUser(User user) {
-        userValidator.validateUser(user);
-        if (user.getName() == null) {
-            user.setName(user.getLogin());
-        }
-        users.add(user);
-        return user;
+    public boolean addFriend(Long userId, Long friendId) {
+        validateUsersExist(userId, friendId);
+        friends.computeIfAbsent(userId, key -> new HashSet<>()).add(friendId);
+        friends.computeIfAbsent(friendId, key -> new HashSet<>()).add(userId);
+        return true;
     }
 
-    public User updateUser(User updateUser,int id) {
-        userValidator.validateUser(updateUser);
-        for (User user : users) {
-            if (updateUser.getId() == id) {
-                user.setName(updateUser.getName());
-                user.setBirthday(updateUser.getBirthday());
-                user.setEmail(updateUser.getEmail());
-                user.setLogin(updateUser.getLogin());
+    private void validateUsersExist(Long... userIds) {
+        for (Long userId : userIds) {
+            if (!InMemoryUser.getUsers().containsKey(userId)) {
+                throw new ValidationException("User with id " + userId + " not found", "userId");
             }
         }
-        return updateUser;
     }
 
-    public HashSet<User> getAllUsers() {
-        return users;
+    public Set<Long> getFriends(Long user) {
+        validateUsersExist(user);
+        return friends.getOrDefault(user, Collections.emptySet());
+    }
+
+    public boolean removeFriends(Long userId, Long friendId) {
+        if (friends.containsKey(userId) && friends.containsKey(friendId)) {
+            getFriends(userId).remove(friendId);
+            getFriends(friendId).remove(userId);
+            return true;
+        }
+        return false;
+    }
+
+    public Set<Long> getCommonFriends(Long user1, Long user2) {
+        validateUsersExist(user1, user2);
+        Set<Long> user1friends = getFriends(user1);
+        Set<Long> user2friends = getFriends(user2);
+        Set<Long> commonFriends = new HashSet<>(user1friends);
+        commonFriends.retainAll(user2friends);
+        return commonFriends;
     }
 }
